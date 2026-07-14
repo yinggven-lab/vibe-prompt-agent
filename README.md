@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vibe Prompt Agent
 
-## Getting Started
+通过对话收集产品需求，整理成结构化库，确认后生成可复制的 vibecoding prompt。
 
-First, run the development server:
+## 功能
+
+- 多对话窗口，上下文互不串扰
+- 结构化需求库（目标、功能、技术栈、风格参考、使用者、场景等）
+- 必填齐全后才可确认并生成
+- 生成结果一键复制
+- 自定义 Agent System Prompt（新对话快照）
+
+## 技术栈
+
+- Next.js App Router + TypeScript + Tailwind
+- Zustand + Dexie（IndexedDB）
+- OpenAI 兼容 LLM；未配置时自动 Mock
+
+## 快速开始
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+访问 http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## LLM 配置（可选）
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+创建 `.env.local`：
 
-## Learn More
+```env
+LLM_API_KEY=your-api-key
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL=gpt-4o-mini
+```
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+未配置时使用 Mock 模式，可完整体验对话 → 抽取 → 确认 → 生成 → 复制。
