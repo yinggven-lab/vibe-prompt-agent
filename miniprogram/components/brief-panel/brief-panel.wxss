@@ -1,0 +1,95 @@
+.brief {
+  padding: 8rpx 0;
+}
+
+.progress-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  padding: 8rpx 0;
+}
+
+.chevron {
+  display: inline-block;
+  width: 28rpx;
+  color: var(--fg-faint);
+  transform: rotate(0deg);
+  transition: transform 0.2s ease;
+  font-size: 32rpx;
+  line-height: 1.2;
+}
+
+.chevron.open {
+  transform: rotate(90deg);
+}
+
+.chevron.small {
+  font-size: 28rpx;
+}
+
+.progress-title {
+  display: block;
+  font-size: 28rpx;
+  color: var(--fg);
+}
+
+.progress-sub {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 22rpx;
+}
+
+.bar {
+  margin: 12rpx 8rpx 8rpx;
+  height: 4rpx;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.35s ease;
+}
+
+.fields {
+  margin-top: 8rpx;
+}
+
+.field-btn {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 18rpx 0;
+}
+
+.dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: #d4d1c8;
+  flex-shrink: 0;
+}
+
+.dot.on {
+  background: var(--accent);
+}
+
+.field-label {
+  font-size: 26rpx;
+  color: var(--fg);
+}
+
+.tag {
+  font-size: 20rpx;
+}
+
+.field-body {
+  padding: 0 0 16rpx 52rpx;
+}
+
+.field-content {
+  font-size: 24rpx;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}

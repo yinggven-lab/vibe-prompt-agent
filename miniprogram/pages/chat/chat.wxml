@@ -1,0 +1,81 @@
+<view class="page chat">
+  <view wx:if="{{loading}}" class="state faint">加载中…</view>
+  <view wx:elif="{{error}}" class="state danger">{{error}}</view>
+
+  <block wx:else>
+    <scroll-view
+      class="messages"
+      scroll-y
+      scroll-into-view="{{scrollInto}}"
+      scroll-with-animation
+    >
+      <view wx:if="{{messages.length === 0}}" class="empty">
+        <text class="empty-title">{{emptyTitle}}</text>
+        <text class="empty-body muted">{{emptyBody}}</text>
+      </view>
+
+      <view
+        class="msg"
+        wx:for="{{messages}}"
+        wx:key="id"
+        id="msg-{{item.id}}"
+      >
+        <text class="msg-role faint">{{item.role === 'user' ? 'YOU' : 'AGENT'}}</text>
+        <text class="msg-body {{item.role === 'user' ? '' : 'muted'}}">{{item.content}}</text>
+      </view>
+
+      <view wx:if="{{sending}}" class="thinking faint">思考中…</view>
+
+      <view wx:if="{{generatedPrompt}}" class="result" id="msg-result">
+        <view class="result-head">
+          <text class="result-label faint">GENERATED PROMPT</text>
+          <text class="copy" bindtap="onCopy">复制</text>
+        </view>
+        <text class="result-body" selectable>{{generatedPrompt}}</text>
+      </view>
+
+      <view id="msg-bottom" style="height: 24rpx;"></view>
+    </scroll-view>
+
+    <view class="panel">
+      <brief-panel
+        title="{{briefTitle}}"
+        fields="{{fields}}"
+        filledRequired="{{filledRequired}}"
+        requiredTotal="{{requiredTotal}}"
+      />
+
+      <view wx:if="{{canGenerate}}" class="gen-wrap">
+        <text class="gen-hint muted">必填已齐，确认后生成可复制的 prompt。</text>
+        <button
+          class="btn-primary gen-btn"
+          loading="{{generating}}"
+          disabled="{{generating}}"
+          bindtap="onGenerate"
+        >确认需求并生成</button>
+      </view>
+      <view wx:elif="{{status === 'generated'}}" class="gen-hint muted">
+        已生成。可复制上方结果；继续对话可修改需求。
+      </view>
+    </view>
+
+    <view class="composer">
+      <textarea
+        class="input"
+        value="{{input}}"
+        placeholder="{{placeholder}}"
+        maxlength="2000"
+        auto-height
+        show-confirm-bar="{{false}}"
+        bindinput="onInput"
+        adjust-position
+      />
+      <button
+        class="send"
+        disabled="{{!canSend}}"
+        loading="{{sending}}"
+        bindtap="onSend"
+      >发送</button>
+    </view>
+  </block>
+</view>

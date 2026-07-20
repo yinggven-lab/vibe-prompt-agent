@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "对话",
+  "usingComponents": {
+    "brief-panel": "/components/brief-panel/brief-panel"
+  }
+}

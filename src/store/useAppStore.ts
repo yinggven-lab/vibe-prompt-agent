@@ -3,142 +3,254 @@
 import { create } from "zustand";
 import {
   createEmptyConversation,
+  normalizeConversation,
+  normalizeSettings,
   type AppSettings,
   type ChatMessage,
   type Conversation,
   type ConversationStatus,
 } from "@/domain/conversation/schema";
-import { isBriefReady, mergeBrief, type Brief } from "@/domain/brief/schema";
-import { DEFAULT_SYSTEM_PROMPT } from "@/lib/ai/prompts/defaultSystem";
+import {
+  isDynamicBriefReady,
+  mergeDynamicBrief,
+  type DynamicBrief,
+  type Workstation,
+} from "@/domain/workstation/schema";
 import { createId } from "@/lib/utils";
 import {
-  deleteConversation as dbDelete,
+  deleteConversation as dbDeleteConversation,
+  deleteWorkstation as dbDeleteWorkstation,
+  ensureBuiltInWorkstations,
   loadAllConversations,
   loadSettings,
   saveConversation,
   saveSettings,
+  saveWorkstation,
 } from "@/infrastructure/persistence/dexie";
 
 interface AppState {
   hydrated: boolean;
+  workstations: Workstation[];
   conversations: Conversation[];
-  activeConversationId: string | null;
+  activeByWorkstation: Record<string, string | null>;
   settings: AppSettings;
   isSending: boolean;
   isGenerating: boolean;
 
   hydrate: () => Promise<void>;
-  createConversation: () => Promise<string>;
-  setActiveConversation: (id: string) => void;
-  deleteConversation: (id: string) => Promise<void>;
-  updateSettings: (customSystemPrompt: string) => Promise<void>;
-  resetSystemPrompt: () => Promise<void>;
+  createWorkstation: (ws: Omit<Workstation, "id" | "createdAt" | "updatedAt"> & { id?: string }) => Promise<string>;
+  updateWorkstation: (ws: Workstation) => Promise<void>;
+  deleteWorkstation: (id: string) => Promise<void>;
 
-  appendMessage: (conversationId: string, message: Omit<ChatMessage, "id" | "createdAt"> & { id?: string }) => Promise<void>;
-  patchBrief: (conversationId: string, patch: Partial<Brief>) => Promise<void>;
+  createConversation: (workstationId: string) => Promise<string>;
+  setActiveConversation: (workstationId: string, id: string) => void;
+  deleteConversation: (workstationId: string, id: string) => Promise<void>;
+
+  updateSystemPrompt: (mode: "product" | "ui", prompt: string) => Promise<void>;
+  resetSystemPrompt: (mode: "product" | "ui") => Promise<void>;
+
+  appendMessage: (
+    conversationId: string,
+    message: Omit<ChatMessage, "id" | "createdAt"> & { id?: string }
+  ) => Promise<void>;
+  patchDynamicBrief: (
+    conversationId: string,
+    patch: DynamicBrief,
+    fields: Workstation["fields"]
+  ) => Promise<void>;
   setConversationTitle: (conversationId: string, title: string) => Promise<void>;
   setStatus: (conversationId: string, status: ConversationStatus) => Promise<void>;
   setGeneratedPrompt: (conversationId: string, prompt: string) => Promise<void>;
   setSending: (value: boolean) => void;
   setGenerating: (value: boolean) => void;
-
 }
 
 function defaultSettings(): AppSettings {
-  return {
-    id: "settings",
-    customSystemPrompt: DEFAULT_SYSTEM_PROMPT,
-    updatedAt: Date.now(),
-  };
+  return normalizeSettings(null);
 }
 
 async function persist(conversation: Conversation) {
   await saveConversation(conversation);
 }
 
+function conversationsForWs(list: Conversation[], workstationId: string) {
+  return list.filter((c) => c.workstationId === workstationId);
+}
+
 export const useAppStore = create<AppState>((set, get) => ({
   hydrated: false,
+  workstations: [],
   conversations: [],
-  activeConversationId: null,
+  activeByWorkstation: {},
   settings: defaultSettings(),
   isSending: false,
   isGenerating: false,
 
   hydrate: async () => {
-    const [conversations, settingsRow] = await Promise.all([
+    const [rawList, settingsRow, workstations] = await Promise.all([
       loadAllConversations(),
       loadSettings(),
+      ensureBuiltInWorkstations(),
     ]);
-    const settings = settingsRow ?? defaultSettings();
-    if (!settingsRow) await saveSettings(settings);
+    const settings = normalizeSettings(settingsRow);
+    if (!settingsRow || !settingsRow.systemPrompts) {
+      await saveSettings(settings);
+    }
 
-    let list = conversations;
-    let activeId = list[0]?.id ?? null;
+    let list = rawList.map(normalizeConversation);
+    const activeByWorkstation: Record<string, string | null> = {};
 
-    if (list.length === 0) {
-      const conversation = createEmptyConversation(
-        createId(),
-        settings.customSystemPrompt
-      );
-      await persist(conversation);
-      list = [conversation];
-      activeId = conversation.id;
+    for (const ws of workstations) {
+      let modeList = conversationsForWs(list, ws.id);
+      if (modeList.length === 0) {
+        const conversation = createEmptyConversation({
+          id: createId(),
+          workstationId: ws.id,
+          systemPromptSnapshot: ws.systemPrompt,
+          fields: ws.fields,
+          mode: ws.templateKey,
+        });
+        await persist(conversation);
+        list = [conversation, ...list];
+        modeList = [conversation];
+      }
+      activeByWorkstation[ws.id] = modeList[0]?.id ?? null;
     }
 
     set({
       hydrated: true,
+      workstations,
       conversations: list,
-      activeConversationId: activeId,
+      activeByWorkstation,
       settings,
     });
   },
 
-  createConversation: async () => {
-    const { settings } = get();
-    const conversation = createEmptyConversation(
-      createId(),
-      settings.customSystemPrompt
-    );
+  createWorkstation: async (input) => {
+    const now = Date.now();
+    const ws: Workstation = {
+      ...input,
+      id: input.id || `ws_${createId()}`,
+      builtIn: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await saveWorkstation(ws);
+
+    const conversation = createEmptyConversation({
+      id: createId(),
+      workstationId: ws.id,
+      systemPromptSnapshot: ws.systemPrompt,
+      fields: ws.fields,
+    });
+    await persist(conversation);
+
+    set((state) => ({
+      workstations: [ws, ...state.workstations],
+      conversations: [conversation, ...state.conversations],
+      activeByWorkstation: {
+        ...state.activeByWorkstation,
+        [ws.id]: conversation.id,
+      },
+    }));
+    return ws.id;
+  },
+
+  updateWorkstation: async (ws) => {
+    const next = { ...ws, updatedAt: Date.now() };
+    await saveWorkstation(next);
+    set((state) => ({
+      workstations: state.workstations.map((w) => (w.id === next.id ? next : w)),
+    }));
+  },
+
+  deleteWorkstation: async (id) => {
+    const ws = get().workstations.find((w) => w.id === id);
+    if (ws?.builtIn) return;
+    await dbDeleteWorkstation(id);
+    const related = get().conversations.filter((c) => c.workstationId === id);
+    for (const c of related) await dbDeleteConversation(c.id);
+    set((state) => {
+      const activeByWorkstation = { ...state.activeByWorkstation };
+      delete activeByWorkstation[id];
+      return {
+        workstations: state.workstations.filter((w) => w.id !== id),
+        conversations: state.conversations.filter((c) => c.workstationId !== id),
+        activeByWorkstation,
+      };
+    });
+  },
+
+  createConversation: async (workstationId) => {
+    const ws = get().workstations.find((w) => w.id === workstationId);
+    if (!ws) throw new Error("工作站不存在");
+    const conversation = createEmptyConversation({
+      id: createId(),
+      workstationId,
+      systemPromptSnapshot: ws.systemPrompt,
+      fields: ws.fields,
+      mode: ws.templateKey,
+    });
     await persist(conversation);
     set((state) => ({
       conversations: [conversation, ...state.conversations],
-      activeConversationId: conversation.id,
+      activeByWorkstation: {
+        ...state.activeByWorkstation,
+        [workstationId]: conversation.id,
+      },
     }));
     return conversation.id;
   },
 
-  setActiveConversation: (id) => {
-    set({ activeConversationId: id });
+  setActiveConversation: (workstationId, id) => {
+    set((state) => ({
+      activeByWorkstation: {
+        ...state.activeByWorkstation,
+        [workstationId]: id,
+      },
+    }));
   },
 
-  deleteConversation: async (id) => {
-    await dbDelete(id);
+  deleteConversation: async (workstationId, id) => {
+    await dbDeleteConversation(id);
     set((state) => {
       const conversations = state.conversations.filter((c) => c.id !== id);
-      let activeConversationId = state.activeConversationId;
-      if (activeConversationId === id) {
-        activeConversationId = conversations[0]?.id ?? null;
+      let activeId = state.activeByWorkstation[workstationId];
+      if (activeId === id) {
+        activeId = conversationsForWs(conversations, workstationId)[0]?.id ?? null;
       }
-      return { conversations, activeConversationId };
+      return {
+        conversations,
+        activeByWorkstation: {
+          ...state.activeByWorkstation,
+          [workstationId]: activeId,
+        },
+      };
     });
-
-    if (get().conversations.length === 0) {
-      await get().createConversation();
+    if (conversationsForWs(get().conversations, workstationId).length === 0) {
+      await get().createConversation(workstationId);
     }
   },
 
-  updateSettings: async (customSystemPrompt) => {
+  updateSystemPrompt: async (mode, prompt) => {
+    const prev = get().settings;
     const settings: AppSettings = {
       id: "settings",
-      customSystemPrompt,
+      systemPrompts: { ...prev.systemPrompts, [mode]: prompt },
       updatedAt: Date.now(),
     };
     await saveSettings(settings);
     set({ settings });
+    // also update built-in workstation prompt for new chats
+    const ws = get().workstations.find((w) => w.templateKey === mode);
+    if (ws) {
+      await get().updateWorkstation({ ...ws, systemPrompt: prompt });
+    }
   },
 
-  resetSystemPrompt: async () => {
-    await get().updateSettings(DEFAULT_SYSTEM_PROMPT);
+  resetSystemPrompt: async (mode) => {
+    const { defaultSystemPromptFor } = await import("@/lib/ai/prompts/defaultSystem");
+    await get().updateSystemPrompt(mode, defaultSystemPromptFor(mode));
   },
 
   appendMessage: async (conversationId, message) => {
@@ -149,8 +261,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       createdAt: Date.now(),
     };
 
-    set((state) => {
-      const conversations = state.conversations.map((c) => {
+    set((state) => ({
+      conversations: state.conversations.map((c) => {
         if (c.id !== conversationId) return c;
         const title =
           c.title === "新对话" && message.role === "user"
@@ -162,23 +274,21 @@ export const useAppStore = create<AppState>((set, get) => ({
           messages: [...c.messages, full],
           updatedAt: Date.now(),
         };
-      });
-      return { conversations };
-    });
+      }),
+    }));
 
     const updated = get().conversations.find((c) => c.id === conversationId);
     if (updated) await persist(updated);
   },
 
-  patchBrief: async (conversationId, patch) => {
-    set((state) => {
-      const conversations = state.conversations.map((c) => {
+  patchDynamicBrief: async (conversationId, patch, fields) => {
+    set((state) => ({
+      conversations: state.conversations.map((c) => {
         if (c.id !== conversationId) return c;
-        const brief = mergeBrief(c.brief, patch);
-        const ready = isBriefReady(brief);
+        const dynamicBrief = mergeDynamicBrief(c.dynamicBrief, patch, fields);
+        const ready = isDynamicBriefReady(dynamicBrief, fields);
         let status = c.status;
         if (c.status === "generated" || c.status === "confirmed") {
-          // keep, unless brief changed after generation — reset to ready/collecting
           if (Object.keys(patch).length > 0 && c.generatedPrompt) {
             status = ready ? "ready" : "collecting";
           }
@@ -187,7 +297,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         }
         return {
           ...c,
-          brief,
+          dynamicBrief,
           status,
           generatedPrompt:
             status === "collecting" || status === "ready"
@@ -195,9 +305,8 @@ export const useAppStore = create<AppState>((set, get) => ({
               : c.generatedPrompt,
           updatedAt: Date.now(),
         };
-      });
-      return { conversations };
-    });
+      }),
+    }));
 
     const updated = get().conversations.find((c) => c.id === conversationId);
     if (updated) await persist(updated);

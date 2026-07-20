@@ -1,0 +1,33 @@
+<view class="brief">
+  <view class="progress-btn" bindtap="onToggleList">
+    <text class="chevron {{listOpen ? 'open' : ''}}">›</text>
+    <view class="progress-text">
+      <text class="progress-title">{{title}}</text>
+      <text class="progress-sub muted">已收集 {{filledRequired}}/{{requiredTotal}} 项必填</text>
+    </view>
+  </view>
+
+  <view class="bar">
+    <view class="bar-fill" style="width: {{progressPercent}}%;"></view>
+  </view>
+
+  <view wx:if="{{listOpen}}" class="fields">
+    <view class="field" wx:for="{{fields}}" wx:key="key">
+      <view
+        class="field-btn"
+        data-key="{{item.key}}"
+        bindtap="onToggleField"
+      >
+        <text class="chevron small {{openKey === item.key ? 'open' : ''}}">›</text>
+        <view class="dot {{item.filled ? 'on' : ''}}"></view>
+        <text class="field-label {{item.filled ? '' : 'faint'}}">{{item.label}}</text>
+        <text wx:if="{{item.required && !item.filled}}" class="tag faint">缺</text>
+        <text wx:elif="{{!item.required}}" class="tag faint">可选</text>
+      </view>
+      <view wx:if="{{openKey === item.key}}" class="field-body">
+        <text wx:if="{{item.filled}}" class="field-content muted">{{item.content}}</text>
+        <text wx:else class="field-content faint">{{item.hint}}</text>
+      </view>
+    </view>
+  </view>
+</view>

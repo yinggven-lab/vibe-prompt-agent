@@ -1,0 +1,152 @@
+.chat {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.state {
+  padding: 80rpx 40rpx;
+  font-size: 26rpx;
+}
+
+.danger {
+  color: var(--danger);
+}
+
+.messages {
+  flex: 1;
+  min-height: 0;
+  padding: 32rpx 40rpx 16rpx;
+  box-sizing: border-box;
+}
+
+.empty {
+  padding: 80rpx 8rpx 40rpx;
+}
+
+.empty-title {
+  display: block;
+  font-size: 40rpx;
+  color: var(--fg);
+  margin-bottom: 16rpx;
+}
+
+.empty-body {
+  display: block;
+  font-size: 26rpx;
+  line-height: 1.6;
+}
+
+.msg {
+  margin-bottom: 36rpx;
+}
+
+.msg-role {
+  display: block;
+  font-size: 20rpx;
+  letter-spacing: 2rpx;
+  margin-bottom: 8rpx;
+}
+
+.msg-body {
+  display: block;
+  font-size: 30rpx;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.thinking {
+  font-size: 24rpx;
+  margin-bottom: 24rpx;
+}
+
+.result {
+  border-top: 1rpx solid var(--line);
+  padding-top: 28rpx;
+  margin-top: 16rpx;
+  margin-bottom: 24rpx;
+}
+
+.result-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+
+.result-label {
+  font-size: 20rpx;
+  letter-spacing: 2rpx;
+}
+
+.copy {
+  color: var(--accent);
+  font-size: 26rpx;
+}
+
+.result-body {
+  display: block;
+  font-size: 22rpx;
+  line-height: 1.55;
+  color: var(--fg);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.panel {
+  border-top: 1rpx solid var(--line);
+  padding: 16rpx 40rpx 8rpx;
+  max-height: 42vh;
+  overflow-y: auto;
+  background: rgba(247, 246, 243, 0.96);
+}
+
+.gen-wrap {
+  margin-top: 16rpx;
+  padding-top: 8rpx;
+}
+
+.gen-hint {
+  display: block;
+  font-size: 22rpx;
+  line-height: 1.5;
+  margin-bottom: 12rpx;
+}
+
+.gen-btn {
+  width: 100%;
+  margin: 0;
+}
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 16rpx;
+  padding: 16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid var(--line);
+  background: var(--bg);
+}
+
+.input {
+  flex: 1;
+  min-height: 72rpx;
+  max-height: 200rpx;
+  font-size: 28rpx;
+  padding: 16rpx 0;
+  color: var(--fg);
+}
+
+.send {
+  margin: 0 0 8rpx;
+  background: var(--accent);
+  color: #fff;
+  font-size: 26rpx;
+  border-radius: 999rpx;
+  padding: 0 28rpx;
+  line-height: 2.2;
+}
+
+.send[disabled] {
+  opacity: 0.35;
+}

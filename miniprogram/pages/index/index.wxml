@@ -1,0 +1,48 @@
+<view class="page index">
+  <view class="hero">
+    <text class="brand">Vibe Prompt</text>
+    <text class="desc">{{modeDesc}}</text>
+  </view>
+
+  <view class="segment">
+    <view
+      class="segment-item {{mode === 'product' ? 'active' : ''}}"
+      data-mode="product"
+      bindtap="onSwitchMode"
+    >产品</view>
+    <view
+      class="segment-item {{mode === 'ui' ? 'active' : ''}}"
+      data-mode="ui"
+      bindtap="onSwitchMode"
+    >UI</view>
+  </view>
+
+  <view class="toolbar">
+    <button class="btn-primary new-btn" bindtap="onCreate" loading="{{creating}}">新对话</button>
+    <button class="btn-ghost settings-btn" bindtap="onSettings">设置</button>
+  </view>
+
+  <view wx:if="{{loading}}" class="state faint">加载中…</view>
+  <view wx:elif="{{error}}" class="state danger">{{error}}</view>
+  <view wx:elif="{{items.length === 0}}" class="state muted">暂无会话，点「新对话」开始</view>
+
+  <view class="list" wx:else>
+    <view
+      class="item"
+      wx:for="{{items}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      bindtap="onOpen"
+    >
+      <view class="item-main">
+        <text class="item-title">{{item.title}}</text>
+        <text class="item-meta faint">{{item.statusLabel}} · {{item.timeLabel}}</text>
+      </view>
+      <view
+        class="item-del faint"
+        data-id="{{item.id}}"
+        catchtap="onDelete"
+      >删除</view>
+    </view>
+  </view>
+</view>

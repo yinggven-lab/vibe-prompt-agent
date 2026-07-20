@@ -1,0 +1,55 @@
+page {
+  --bg: #f7f6f3;
+  --bg-elevated: #fffcf8;
+  --fg: #1a1a18;
+  --fg-muted: #6b6a64;
+  --fg-faint: #9a9890;
+  --line: #e8e6e0;
+  --accent: #2f5d50;
+  --accent-soft: #e8f0ec;
+  --danger: #9b3d3d;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 28rpx;
+  line-height: 1.55;
+  box-sizing: border-box;
+}
+
+.page {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.muted {
+  color: var(--fg-muted);
+}
+
+.faint {
+  color: var(--fg-faint);
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  line-height: 2.4;
+  padding: 0 28rpx;
+}
+
+.btn-primary[disabled] {
+  opacity: 0.4;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 26rpx;
+  padding: 0;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.btn-ghost::after {
+  border: none;
+}

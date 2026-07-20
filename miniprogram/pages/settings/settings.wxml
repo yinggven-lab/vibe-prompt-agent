@@ -1,0 +1,41 @@
+<view class="page settings">
+  <view class="back muted" bindtap="onBack">← 返回</view>
+
+  <view class="hero">
+    <text class="title">设置</text>
+    <text class="desc muted">两种模式各自保存独立的 System Prompt。新对话会快照当前版本；已有对话不受影响。</text>
+  </view>
+
+  <view class="tabs">
+    <view
+      class="tab {{tab === 'product' ? 'active' : ''}}"
+      data-tab="product"
+      bindtap="onSwitchTab"
+    >产品 Prompt</view>
+    <view
+      class="tab {{tab === 'ui' ? 'active' : ''}}"
+      data-tab="ui"
+      bindtap="onSwitchTab"
+    >UI 组件</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="state faint">加载中…</view>
+  <view wx:elif="{{error}}" class="state danger">{{error}}</view>
+
+  <block wx:else>
+    <view class="label faint">{{tabLabel}} · SYSTEM PROMPT</view>
+    <textarea
+      class="editor"
+      value="{{draft}}"
+      maxlength="-1"
+      auto-height="{{false}}"
+      show-confirm-bar="{{false}}"
+      bindinput="onInput"
+    />
+
+    <view class="actions">
+      <button class="btn-primary save" loading="{{saving}}" bindtap="onSave">保存当前模式</button>
+      <text wx:if="{{saved}}" class="saved">已保存</text>
+    </view>
+  </block>
+</view>
